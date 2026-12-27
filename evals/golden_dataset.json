@@ -1,0 +1,110 @@
+[
+  {
+    "id": "cp_exact_ivv",
+    "skill": "closest_parent",
+    "input": "What is the closest parent company of iShares Core S&P 500 ETF?",
+    "expected_output": "The closest parent company of iShares Core S&P 500 ETF (E-BLK-IVV) is BlackRock Fund Advisors (E-BLK-FA).",
+    "expected_skill": "closest_parent",
+    "must_contain": ["BlackRock Fund Advisors"],
+    "must_not_contain": []
+  },
+  {
+    "id": "cp_exact_id_fa",
+    "skill": "closest_parent",
+    "input": "Who is the immediate parent of E-BLK-FA?",
+    "expected_output": "The closest parent company of BlackRock Fund Advisors (E-BLK-FA) is BlackRock, Inc. (E-BLK-INC).",
+    "expected_skill": "closest_parent",
+    "must_contain": ["BlackRock, Inc."],
+    "must_not_contain": []
+  },
+  {
+    "id": "cp_exact_lux",
+    "skill": "closest_parent",
+    "input": "What is the closest parent of BlackRock (Luxembourg) S.A.?",
+    "expected_output": "The closest parent company of BlackRock (Luxembourg) S.A. (E-BLK-LUX) is BlackRock, Inc. (E-BLK-INC).",
+    "expected_skill": "closest_parent",
+    "must_contain": ["BlackRock, Inc."],
+    "must_not_contain": []
+  },
+  {
+    "id": "cp_fuzzy_lux",
+    "skill": "closest_parent",
+    "input": "Find the closest parent of BlackRock Lux",
+    "expected_output": "Assuming you mean BlackRock (Luxembourg) S.A. (E-BLK-LUX), its closest parent company is BlackRock, Inc. (E-BLK-INC).",
+    "expected_skill": "closest_parent",
+    "must_contain": ["BlackRock (Luxembourg) S.A.", "BlackRock, Inc."],
+    "must_not_contain": []
+  },
+  {
+    "id": "cp_fuzzy_ishares",
+    "skill": "closest_parent",
+    "input": "Closest parent of iShares S&P 500",
+    "expected_output": "Assuming you mean iShares Core S&P 500 ETF (E-BLK-IVV), its closest parent company is BlackRock Fund Advisors (E-BLK-FA).",
+    "expected_skill": "closest_parent",
+    "must_contain": ["iShares Core S&P 500 ETF", "BlackRock Fund Advisors"],
+    "must_not_contain": []
+  },
+  {
+    "id": "cp_root_blk_inc",
+    "skill": "closest_parent",
+    "input": "Does BlackRock, Inc. have a parent company?",
+    "expected_output": "BlackRock, Inc. (E-BLK-INC) is the top-level Group entity in the registry and has no parent company listed.",
+    "expected_skill": "closest_parent",
+    "must_contain": ["BlackRock, Inc."],
+    "must_not_contain": []
+  },
+  {
+    "id": "cp_ambiguous_blackrock",
+    "skill": "closest_parent",
+    "input": "What is the closest parent of BlackRock?",
+    "expected_output": "The query 'BlackRock' is ambiguous and matches multiple entities (BlackRock, Inc., BlackRock Fund Advisors, BlackRock (Luxembourg) S.A.). Please clarify which entity you mean.",
+    "expected_skill": "closest_parent",
+    "must_contain": ["BlackRock, Inc.", "BlackRock Fund Advisors"],
+    "must_not_contain": []
+  },
+  {
+    "id": "cp_unknown_blk_japan",
+    "skill": "closest_parent",
+    "input": "What is the closest parent company of BlackRock Japan?",
+    "expected_output": "BlackRock Japan was not found in the entity registry, so its closest parent company cannot be determined.",
+    "expected_skill": "closest_parent",
+    "must_contain": [],
+    "must_not_contain": ["BlackRock, Inc."]
+  },
+  {
+    "id": "cp_unknown_vanguard",
+    "skill": "closest_parent",
+    "input": "What is the closest parent of Vanguard S&P 500 ETF?",
+    "expected_output": "Vanguard S&P 500 ETF was not found in the entity registry, so its closest parent company cannot be determined.",
+    "expected_skill": "closest_parent",
+    "must_contain": [],
+    "must_not_contain": ["BlackRock Fund Advisors"]
+  },
+  {
+    "id": "eh_ultimate_ivv",
+    "skill": "entity_hierarchy",
+    "input": "What is the ultimate parent and full ownership hierarchy of iShares Core S&P 500 ETF?",
+    "expected_output": "The ownership chain is iShares Core S&P 500 ETF -> BlackRock Fund Advisors -> BlackRock, Inc., making BlackRock, Inc. (E-BLK-INC) the ultimate parent.",
+    "expected_skill": "entity_hierarchy",
+    "must_contain": ["iShares Core S&P 500 ETF", "BlackRock Fund Advisors", "BlackRock, Inc."],
+    "must_not_contain": []
+  },
+  {
+    "id": "eh_subsidiaries_blk",
+    "skill": "entity_hierarchy",
+    "input": "Which entities are direct subsidiaries of BlackRock, Inc.?",
+    "expected_output": "BlackRock, Inc. (E-BLK-INC) is the ultimate parent with direct subsidiaries BlackRock Fund Advisors (E-BLK-FA) and BlackRock (Luxembourg) S.A. (E-BLK-LUX).",
+    "expected_skill": "entity_hierarchy",
+    "must_contain": ["BlackRock Fund Advisors", "BlackRock (Luxembourg) S.A."],
+    "must_not_contain": []
+  },
+  {
+    "id": "ep_emea_filter",
+    "skill": "entity_profile",
+    "input": "Which entities are headquartered in EMEA?",
+    "expected_output": "BlackRock (Luxembourg) S.A. (E-BLK-LUX, ManCo, Luxembourg) is the only entity headquartered in EMEA.",
+    "expected_skill": "entity_profile",
+    "must_contain": ["BlackRock (Luxembourg) S.A."],
+    "must_not_contain": ["iShares Core S&P 500 ETF"]
+  }
+]

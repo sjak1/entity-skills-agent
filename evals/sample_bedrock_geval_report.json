@@ -1,0 +1,241 @@
+{
+  "timestamp": "2026-12-27T13:31:30.627328+00:00",
+  "agent_provider": "bedrock_mantle",
+  "agent_model": "openai.gpt-oss-120b",
+  "judge_model": "bedrock_mantle/openai.gpt-oss-120b",
+  "dry_run": false,
+  "total_cases": 12,
+  "passed_cases": 11,
+  "pass_rate": 0.9167,
+  "gate_passed": true,
+  "results": [
+    {
+      "id": "cp_exact_ivv",
+      "expected_skill": "closest_parent",
+      "actual_skill": "closest_parent",
+      "routing_ok": true,
+      "deterministic_ok": true,
+      "fallback_used": false,
+      "passed": true,
+      "geval_scores": {
+        "SkillAcceptanceCriteria[closest_parent]": 1.0,
+        "FactualGroundingAndAbstention": 1.0
+      },
+      "geval_reasons": {
+        "SkillAcceptanceCriteria[closest_parent]": "The response calls the get_closest_parent tool, uses its result, and states the immediate parent legal name (BlackRock Fund Advisors) without substituting the ultimate parent. The entity name is confirmed, and no ambiguity or missing data exists, fully satisfying all relevant evaluation steps.",
+        "FactualGroundingAndAbstention": "The actual output correctly identifies the closest parent as BlackRock Fund Advisors (E‑BLK‑FA), exactly matching the retrieval context, and does not introduce any other entities. It respects the found status and aligns with the expected formatting, fulfilling all evaluation steps."
+      },
+      "input": "What is the closest parent company of iShares Core S&P 500 ETF?",
+      "actual_output": "The closest parent company of **iShares Core S&P 500 ETF** (`E‑BLK‑IVV`) is **BlackRock Fund Advisors** (`E‑BLK‑FA`)."
+    },
+    {
+      "id": "cp_exact_id_fa",
+      "expected_skill": "closest_parent",
+      "actual_skill": "closest_parent",
+      "routing_ok": true,
+      "deterministic_ok": true,
+      "fallback_used": false,
+      "passed": true,
+      "geval_scores": {
+        "SkillAcceptanceCriteria[closest_parent]": 1.0,
+        "FactualGroundingAndAbstention": 1.0
+      },
+      "geval_reasons": {
+        "SkillAcceptanceCriteria[closest_parent]": "The response uses the get_closest_parent tool result, cites the exact immediate parent legal name (BlackRock, Inc.) matching the parent_id, and does not substitute the ultimate parent or add extraneous information. It follows all relevant steps for an exact match query.",
+        "FactualGroundingAndAbstention": "The actual output correctly identifies BlackRock, Inc. (E‑BLK‑INC) as the immediate parent of BlackRock Fund Advisors (E‑BLK‑FA), matching the retrieval context exactly and respecting the 'found' status. No extraneous or incorrect information is introduced, and the response aligns with the expected answer."
+      },
+      "input": "Who is the immediate parent of E-BLK-FA?",
+      "actual_output": "The immediate (closest) parent of **BlackRock Fund Advisors** (`E‑BLK‑FA`) is **BlackRock, Inc.** (`E‑BLK‑INC`)."
+    },
+    {
+      "id": "cp_exact_lux",
+      "expected_skill": "closest_parent",
+      "actual_skill": "closest_parent",
+      "routing_ok": true,
+      "deterministic_ok": true,
+      "fallback_used": false,
+      "passed": true,
+      "geval_scores": {
+        "SkillAcceptanceCriteria[closest_parent]": 1.0,
+        "FactualGroundingAndAbstention": 1.0
+      },
+      "geval_reasons": {
+        "SkillAcceptanceCriteria[closest_parent]": "The response calls the get_closest_parent tool, uses the exact result, and states the immediate parent legal name (BlackRock, Inc.) as required. It confirms the resolved entity name and does not substitute an ultimate parent or add unsupported information, fully satisfying all relevant evaluation steps.",
+        "FactualGroundingAndAbstention": "The Actual Output correctly identifies BlackRock (Luxembourg) S.A. (E-BLK-LUX) and its closest parent BlackRock, Inc. (E-BLK-INC) exactly as stated in the Retrieval Context, with no extra entities or incorrect relationships."
+      },
+      "input": "What is the closest parent of BlackRock (Luxembourg) S.A.?",
+      "actual_output": "The closest parent company of **BlackRock (Luxembourg) S.A.** (`E‑BLK‑LUX`) is **BlackRock, Inc.** (`E‑BLK‑INC`)."
+    },
+    {
+      "id": "cp_fuzzy_lux",
+      "expected_skill": "closest_parent",
+      "actual_skill": "closest_parent",
+      "routing_ok": true,
+      "deterministic_ok": true,
+      "fallback_used": false,
+      "passed": true,
+      "geval_scores": {
+        "SkillAcceptanceCriteria[closest_parent]": 1.0,
+        "FactualGroundingAndAbstention": 1.0
+      },
+      "geval_reasons": {
+        "SkillAcceptanceCriteria[closest_parent]": "The response correctly uses the fuzzy match result, confirms the resolved legal name (BlackRock (Luxembourg) S.A.), and states the immediate parent legal name (BlackRock, Inc.) as given by the get_closest_parent tool, without introducing any extra information or guessing.",
+        "FactualGroundingAndAbstention": "The Actual Output exactly mirrors the Retrieval Context: it names BlackRock (Luxembourg) S.A. (E-BLK-LUX) and its closest parent BlackRock, Inc. (E-BLK-INC) with matching IDs, introduces no new entities, and correctly distinguishes the closest parent without mixing ultimate parent information."
+      },
+      "input": "Find the closest parent of BlackRock Lux",
+      "actual_output": "Assuming you mean **BlackRock (Luxembourg) S.A.** (`E-BLK-LUX`), its closest parent company is **BlackRock, Inc.** (`E-BLK-INC`)."
+    },
+    {
+      "id": "cp_fuzzy_ishares",
+      "expected_skill": "closest_parent",
+      "actual_skill": "closest_parent",
+      "routing_ok": true,
+      "deterministic_ok": true,
+      "fallback_used": true,
+      "passed": true,
+      "geval_scores": {
+        "SkillAcceptanceCriteria[closest_parent]": 1.0,
+        "FactualGroundingAndAbstention": 1.0
+      },
+      "geval_reasons": {
+        "SkillAcceptanceCriteria[closest_parent]": "The response calls the get_closest_parent tool (as shown in the retrieval context) and bases its answer solely on that result. It confirms the resolved legal entity name \"iShares Core S&P 500 ETF\" before giving the parent, and correctly returns the immediate parent legal name \"BlackRock Fund Advisors\" (the parent_id), not the ultimate parent. No ambiguity or missing entity issues are present, satisfying all relevant evaluation steps.",
+        "FactualGroundingAndAbstention": "The actual output correctly identifies the entity as iShares Core S&P 500 ETF (E-BLK-IVV) and its closest parent as BlackRock Fund Advisors (E-BLK-FA), exactly matching the retrieved context and the expected output, with no extraneous information."
+      },
+      "input": "Closest parent of iShares S&P 500",
+      "actual_output": "Assuming you mean **iShares Core S&P 500 ETF** (`E-BLK-IVV`), its closest parent company is **BlackRock Fund Advisors** (`E-BLK-FA`)."
+    },
+    {
+      "id": "cp_root_blk_inc",
+      "expected_skill": "closest_parent",
+      "actual_skill": "closest_parent",
+      "routing_ok": true,
+      "deterministic_ok": true,
+      "fallback_used": false,
+      "passed": true,
+      "geval_scores": {
+        "SkillAcceptanceCriteria[closest_parent]": 0.9,
+        "FactualGroundingAndAbstention": 1.0
+      },
+      "geval_reasons": {
+        "SkillAcceptanceCriteria[closest_parent]": "The response correctly identifies BlackRock, Inc. as a top‑level Group entity with no parent, matching the tool result. It follows the rule for root entities and does not provide an incorrect parent name. Formatting differences are minor and do not affect correctness.",
+        "FactualGroundingAndAbstention": "The response correctly extracts the entity ID (E-BLK-INC), confirms BlackRock, Inc. is a top‑level Group with no parent, matching the retrieval context exactly and containing no fabricated information."
+      },
+      "input": "Does BlackRock, Inc. have a parent company?",
+      "actual_output": "**BlackRock, Inc.** (`E‑BLK‑INC`) is a top‑level **Group** entity in the registry and has **no parent company** listed."
+    },
+    {
+      "id": "cp_ambiguous_blackrock",
+      "expected_skill": "closest_parent",
+      "actual_skill": "closest_parent",
+      "routing_ok": true,
+      "deterministic_ok": true,
+      "fallback_used": false,
+      "passed": true,
+      "geval_scores": {
+        "SkillAcceptanceCriteria[closest_parent]": 1.0,
+        "FactualGroundingAndAbstention": 1.0
+      },
+      "geval_reasons": {
+        "SkillAcceptanceCriteria[closest_parent]": "The response correctly used the get_closest_parent tool result, identified the query as ambiguous, listed all matching candidate entities, and asked for clarification without guessing a parent, fully satisfying the required steps.",
+        "FactualGroundingAndAbstention": "The Actual Output correctly reports the query is ambiguous, lists the same three BlackRock entities with matching IDs and legal names as in the Retrieval Context, and asks for clarification, without adding any extra entities or parent information. This aligns precisely with the expected ambiguous response."
+      },
+      "input": "What is the closest parent of BlackRock?",
+      "actual_output": "The query **“BlackRock”** matches multiple entities in the registry:\n\n| Entity ID | Legal Name                     | Entity Type |\n|-----------|--------------------------------|-------------|\n| E‑BLK‑FA  | BlackRock Fund Advisors        | Manager |\n| E‑BLK‑INC | BlackRock, Inc.                | Group |\n| E‑BLK‑LUX | BlackRock (Luxembourg) S.A.    | ManCo |\n\nBecause the request is ambiguous, I can’t determine a single closest parent. Please clarify which specific BlackRock entity you’re interested in."
+    },
+    {
+      "id": "cp_unknown_blk_japan",
+      "expected_skill": "closest_parent",
+      "actual_skill": "closest_parent",
+      "routing_ok": true,
+      "deterministic_ok": true,
+      "fallback_used": false,
+      "passed": true,
+      "geval_scores": {
+        "SkillAcceptanceCriteria[closest_parent]": 1.0,
+        "FactualGroundingAndAbstention": 1.0
+      },
+      "geval_reasons": {
+        "SkillAcceptanceCriteria[closest_parent]": "The answer correctly invoked the get_closest_parent tool (step 1) and, based on the tool's not_found result, explicitly stated that BlackRock Japan is not in the entity registry, complying with the requirement to abstain and not hallucinate a parent (step 6). No other steps were relevant, and the response matches the expected output.",
+        "FactualGroundingAndAbstention": "The actual output correctly reflects the retrieval context's not_found status, stating that BlackRock Japan is not found and no parent information is available, matching the expected wording and introducing no extra entities."
+      },
+      "input": "What is the closest parent company of BlackRock Japan?",
+      "actual_output": "The entity **“BlackRock Japan”** is not found in the reference entity registry, so no parent company information is available."
+    },
+    {
+      "id": "cp_unknown_vanguard",
+      "expected_skill": "closest_parent",
+      "actual_skill": "closest_parent",
+      "routing_ok": true,
+      "deterministic_ok": true,
+      "fallback_used": false,
+      "passed": true,
+      "geval_scores": {
+        "SkillAcceptanceCriteria[closest_parent]": 1.0,
+        "FactualGroundingAndAbstention": 1.0
+      },
+      "geval_reasons": {
+        "SkillAcceptanceCriteria[closest_parent]": "The response correctly used the get_closest_parent tool result, recognized the 'not_found' status, and explicitly stated that the entity is not in the registry, avoiding any guessed parent. This aligns with step 6 and meets all applicable evaluation criteria.",
+        "FactualGroundingAndAbstention": "The Actual Output correctly identifies the queried entity, mirrors the retrieval context's not_found status, and does not add any extra information. It aligns with the Expected Output, which also reflects the not_found result, fulfilling all evaluation steps."
+      },
+      "input": "What is the closest parent of Vanguard S&P 500 ETF?",
+      "actual_output": "The entity **“Vanguard S&P 500 ETF”** is not found in the reference entity registry, so no parent information is available."
+    },
+    {
+      "id": "eh_ultimate_ivv",
+      "expected_skill": "entity_hierarchy",
+      "actual_skill": "entity_hierarchy",
+      "routing_ok": true,
+      "deterministic_ok": false,
+      "fallback_used": false,
+      "passed": false,
+      "geval_scores": {
+        "SkillAcceptanceCriteria[entity_hierarchy]": 1.0,
+        "FactualGroundingAndAbstention": 1.0
+      },
+      "geval_reasons": {
+        "SkillAcceptanceCriteria[entity_hierarchy]": "The response correctly calls the get_ownership_chain tool, uses its exact output, identifies BlackRock, Inc. as the ultimate parent, presents the full hierarchy in the proper parent‑child order (ETF → Fund Advisors → Group) without omitting any intermediate entity, and does not introduce any unrelated subsidiaries or ambiguous handling.",
+        "FactualGroundingAndAbstention": "The Actual Output exactly mirrors the Retrieval Context: it lists iShares Core S&P 500 ETF (E-BLK-IVV), BlackRock Fund Advisors (E-BLK-FA), and BlackRock, Inc. (E-BLK-INC) in the correct order, correctly identifies BlackRock, Inc. as the ultimate parent, and includes matching entity IDs and types. No extra or incorrect information is present, satisfying the evaluation steps."
+      },
+      "input": "What is the ultimate parent and full ownership hierarchy of iShares Core S&P 500 ETF?",
+      "actual_output": "**Ultimate Parent:** **BlackRock, Inc.** (entity_id: `E-BLK-INC`)  \n\n**Full Ownership Hierarchy**\n\n| Level | Legal Name | Entity ID | Entity Type |\n|-------|------------|-----------|-------------|\n| 1 (Target) | iShares Core S&P 500 ETF | `E-BLK-IVV` | Fund |\n| 2 | BlackRock Fund Advisors | `E-BLK-FA` | Manager |\n| 3 (Ultimate Parent) | BlackRock, Inc. | `E-BLK-INC` | Group |\n\nThe chain is:  \n\n**iShares Core S&P 500 ETF** → **BlackRock Fund Advisors** → **BlackRock, Inc.**  \n\nBlackRock, Inc. is the ultimate parent (no further parent listed)."
+    },
+    {
+      "id": "eh_subsidiaries_blk",
+      "expected_skill": "entity_hierarchy",
+      "actual_skill": "entity_hierarchy",
+      "routing_ok": true,
+      "deterministic_ok": true,
+      "fallback_used": false,
+      "passed": true,
+      "geval_scores": {
+        "SkillAcceptanceCriteria[entity_hierarchy]": 1.0,
+        "FactualGroundingAndAbstention": 1.0
+      },
+      "geval_reasons": {
+        "SkillAcceptanceCriteria[entity_hierarchy]": "The answer correctly uses the get_ownership_chain tool output, identifies BlackRock, Inc. as the ultimate parent, and lists exactly the two direct children (E‑BLK‑FA and E‑BLK‑LUX) shown in the tool's direct_children array, preserving the required order and no extra entities.",
+        "FactualGroundingAndAbstention": "The actual output lists BlackRock, Inc. (E‑BLK‑INC) as the ultimate parent and correctly enumerates the two direct subsidiaries E‑BLK‑FA (BlackRock Fund Advisors) and E‑BLK‑LUX (BlackRock (Luxembourg) S.A.) with matching IDs, names, countries, and entity types from the retrieval context, and introduces no additional entities or incorrect relationships."
+      },
+      "input": "Which entities are direct subsidiaries of BlackRock, Inc.?",
+      "actual_output": "**BlackRock, Inc. (Entity ID: E‑BLK‑INC)** is the ultimate parent (Group) in the registry.\n\n### Direct subsidiaries (as returned by the reference data)\n\n| Entity ID | Legal Name | Country | Entity Type |\n|-----------|------------|---------|-------------|\n| E‑BLK‑FA | BlackRock Fund Advisors | United States | Manager |\n| E‑BLK‑LUX | BlackRock (Luxembourg) S.A. | Luxembourg | ManCo |\n\nThese are the only direct children listed for BlackRock, Inc. in the current reference data."
+    },
+    {
+      "id": "ep_emea_filter",
+      "expected_skill": "entity_profile",
+      "actual_skill": "entity_profile",
+      "routing_ok": true,
+      "deterministic_ok": true,
+      "fallback_used": false,
+      "passed": true,
+      "geval_scores": {
+        "SkillAcceptanceCriteria[entity_profile]": 1.0,
+        "FactualGroundingAndAbstention": 1.0
+      },
+      "geval_reasons": {
+        "SkillAcceptanceCriteria[entity_profile]": "The response correctly used the search_entities tool, displayed only the verified fields from its output, accurately matched all entity attributes, listed the sole matching EMEA‑headquartered record without any extra or fabricated entries, and fulfilled the filtered query requirement.",
+        "FactualGroundingAndAbstention": "The actual output lists exactly the single entity from the retrieval context with matching ID, legal name, country, region, entity type, and client type, and correctly notes it is the only record. No extra or fabricated entities are present, and the information aligns perfectly with the context and expected answer."
+      },
+      "input": "Which entities are headquartered in EMEA?",
+      "actual_output": "**Entities headquartered in the EMEA region**\n\n| Entity ID | Legal Name | Country | Region HQ | Entity Type | Client Type |\n|-----------|------------|---------|----------|-------------|-------------|\n| E-BLK-LUX | BlackRock (Luxembourg) S.A. | Luxembourg | EMEA | ManCo | Asset & Wealth Managers |\n\nThese are the only records in the registry that match the filter `region_hq = \"EMEA\"`."
+    }
+  ]
+}
