@@ -113,7 +113,15 @@ Three distinct verification tiers:
 
 ## Quickstart (Zero-Friction Reviewer Setup — Offline Mock Mode)
 
-Works out-of-the-box in ~30 seconds with **no AWS credentials required**:
+### Option 1: Single-Command Docker Compose (FastAPI + Streamlit)
+```bash
+git clone https://github.com/sjak1/entity-skills-agent.git
+cd entity-skills-agent
+docker compose up --build
+```
+Starts FastAPI at **http://localhost:8000** (with container healthcheck) and Streamlit at **http://localhost:8501** automatically.
+
+### Option 2: Local Python (`uv`) — ~30 seconds, no AWS credentials required
 
 ```bash
 git clone https://github.com/sjak1/entity-skills-agent.git

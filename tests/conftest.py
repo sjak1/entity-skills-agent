@@ -37,13 +37,17 @@ def make_client(tmp_path: Path):
         *,
         llm_mode: str = "normal",
         rate_limit_per_minute: int = 100,
+        api_key: str | None = None,
     ) -> TestClient:
         settings = Settings(
             llm_provider="mock",
-            database_path=str(tmp_path / f"api_{llm_mode}_{rate_limit_per_minute}.db"),
+            database_path=str(
+                tmp_path / f"api_{llm_mode}_{rate_limit_per_minute}_{bool(api_key)}.db"
+            ),
             entities_csv_path=str(PROJECT_ROOT / "data" / "entities.csv"),
             skills_dir=str(PROJECT_ROOT / "skills"),
             rate_limit_per_minute=rate_limit_per_minute,
+            api_key=api_key,
         )
         mock_llm = MockEntityChatModel(mode=llm_mode)  # type: ignore[arg-type]
         app = create_app(

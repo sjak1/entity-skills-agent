@@ -15,6 +15,7 @@ import pandas as pd
 import streamlit as st
 
 API_BASE_URL = os.getenv("API_BASE_URL", "http://localhost:8000").rstrip("/")
+API_KEY = os.getenv("API_KEY", "").strip()
 EVAL_REPORT_PATH = Path(os.getenv("EVAL_REPORT_PATH", "evals/latest_report.json"))
 
 SAMPLE_QUERIES: list[tuple[str, str]] = [
@@ -40,9 +41,13 @@ SAMPLE_QUERIES: list[tuple[str, str]] = [
 ]
 
 
+def _auth_headers() -> dict[str, str]:
+    return {"X-API-Key": API_KEY} if API_KEY else {}
+
+
 def _api_get(path: str) -> tuple[bool, Any]:
     try:
-        resp = httpx.get(f"{API_BASE_URL}{path}", timeout=10.0)
+        resp = httpx.get(f"{API_BASE_URL}{path}", headers=_auth_headers(), timeout=10.0)
         resp.raise_for_status()
         return True, resp.json()
     except Exception as exc:
@@ -51,7 +56,9 @@ def _api_get(path: str) -> tuple[bool, Any]:
 
 def _api_post(path: str, payload: dict[str, Any]) -> tuple[bool, Any]:
     try:
-        resp = httpx.post(f"{API_BASE_URL}{path}", json=payload, timeout=45.0)
+        resp = httpx.post(
+            f"{API_BASE_URL}{path}", json=payload, headers=_auth_headers(), timeout=45.0
+        )
         resp.raise_for_status()
         return True, resp.json()
     except Exception as exc:

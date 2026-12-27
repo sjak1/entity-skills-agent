@@ -62,7 +62,11 @@ class Settings(BaseSettings):
     agent_timeout_seconds: int = Field(default=30, ge=5, le=120)
     rate_limit_per_minute: int = Field(default=60, ge=1, le=1000)
 
-    # Observability & UI
+    # Observability, Auth & UI
+    api_key: str | None = Field(
+        default=None,
+        description="Optional API key; when set, /api/v1/* endpoints require matching X-API-Key header.",
+    )
     log_level: str = Field(default="INFO")
     api_base_url: str = Field(default="http://localhost:8000")
 

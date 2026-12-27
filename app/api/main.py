@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hmac
 import logging
 import time
 import uuid
@@ -120,6 +121,20 @@ def create_app(
     async def request_context_and_rate_limit(request: Request, call_next):
         req_id = request.headers.get("X-Request-ID") or str(uuid.uuid4())
         request.state.request_id = req_id
+
+        # Optional API key authentication on /api/v1/* (keeps /health and /ready open for probes)
+        if cfg.api_key and request.url.path.startswith("/api/v1/"):
+            provided = request.headers.get("X-API-Key") or ""
+            if not hmac.compare_digest(provided, cfg.api_key):
+                return JSONResponse(
+                    status_code=401,
+                    content={
+                        "request_id": req_id,
+                        "error": "unauthorized",
+                        "message": "Missing or invalid X-API-Key header.",
+                    },
+                    headers={"X-Request-ID": req_id},
+                )
 
         # Rate-limit the inference endpoint only (keep health/monitoring probes open)
         if request.url.path == "/api/v1/query":

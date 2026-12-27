@@ -193,3 +193,32 @@ def test_metrics_and_rate_limiter(make_client) -> None:
         assert "total_input_tokens" in metrics
         assert "total_output_tokens" in metrics
         assert "total_estimated_cost_usd" in metrics
+
+
+def test_optional_api_key_auth_protects_v1_while_keeping_health_open(make_client) -> None:
+    with make_client(api_key="test-secret-key") as client:
+        assert client.get("/health").status_code == 200
+        assert client.get("/ready").status_code == 200
+
+        # Missing or wrong X-API-Key -> 401
+        assert (
+            client.post("/api/v1/query", json={"query": "Closest parent of E-BLK-IVV?"}).status_code
+            == 401
+        )
+        assert (
+            client.post(
+                "/api/v1/query",
+                json={"query": "Closest parent of E-BLK-IVV?"},
+                headers={"X-API-Key": "wrong-key"},
+            ).status_code
+            == 401
+        )
+
+        # Valid X-API-Key -> 200
+        ok = client.post(
+            "/api/v1/query",
+            json={"query": "Closest parent of E-BLK-IVV?"},
+            headers={"X-API-Key": "test-secret-key"},
+        )
+        assert ok.status_code == 200
+        assert "BlackRock Fund Advisors" in ok.json()["answer"]
