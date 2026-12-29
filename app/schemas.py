@@ -114,6 +114,17 @@ class ToolCallTrace(BaseModel):
     latency_ms: float = 0.0
 
 
+class TraceStep(BaseModel):
+    """Single chronological hop in the end-to-end request lifecycle trace."""
+
+    step: int
+    stage: str
+    actor: Literal["guardrail", "llm", "tool", "system"]
+    summary: str
+    latency_ms: float = 0.0
+    details: dict[str, Any] = Field(default_factory=dict)
+
+
 class UsageInfo(BaseModel):
     """Execution telemetry metadata for a query."""
 
@@ -142,6 +153,7 @@ class QueryResponse(BaseModel):
     skill: RouteDecision | None = None
     tool_calls: list[ToolCallTrace] = Field(default_factory=list)
     guardrails: list[GuardrailEvent] = Field(default_factory=list)
+    trace: list[TraceStep] = Field(default_factory=list)
     fallback_used: bool = False
     usage: UsageInfo
 

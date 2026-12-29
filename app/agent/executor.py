@@ -13,7 +13,7 @@ from langchain_core.tools import BaseTool
 
 from app.guardrails.execution_guard import ExecutionGuardrail
 from app.llm.factory import extract_text_content
-from app.schemas import GuardrailEvent, ToolCallTrace
+from app.schemas import GuardrailEvent, ToolCallTrace, TraceStep
 from app.skills.loader import SkillDefinition
 from app.tools.entity_tools import select_allowed_tools
 
@@ -35,6 +35,7 @@ class ExecutionResult:
     answer: str
     tool_calls: list[ToolCallTrace]
     guardrail_events: list[GuardrailEvent]
+    trace_steps: list[TraceStep]
     input_tokens: int | None = None
     output_tokens: int | None = None
 
@@ -71,10 +72,28 @@ class SkillExecutor:
 
         tool_traces: list[ToolCallTrace] = []
         guard_events: list[GuardrailEvent] = []
+        trace_steps: list[TraceStep] = []
         total_in_tokens = 0
         total_out_tokens = 0
         has_token_usage = False
         started_at = time.perf_counter()
+
+        trace_steps.append(
+            TraceStep(
+                step=0,
+                stage="stage2_load_skill",
+                actor="system",
+                summary=(
+                    f"Loaded {skill.source_file} instructions and bound only allowed tools: "
+                    f"{list(skill.allowed_tools)}"
+                ),
+                latency_ms=0.0,
+                details={
+                    "skill_file": skill.source_file,
+                    "bound_tools": list(skill.allowed_tools),
+                },
+            )
+        )
 
         # Bounded iteration loop (max_tool_calls + 1 final synthesis turn)
         max_steps = self.execution_guardrail.max_tool_calls + 2
@@ -92,7 +111,9 @@ class SkillExecutor:
                 )
                 break
 
+            t_llm = time.perf_counter()
             response = bound_llm.invoke(messages)
+            llm_ms = round((time.perf_counter() - t_llm) * 1000, 2)
             messages.append(response)
 
             # Collect token usage when provided by AWS Bedrock / OpenAI
@@ -105,7 +126,39 @@ class SkillExecutor:
             tool_calls = getattr(response, "tool_calls", None) or []
             if not tool_calls:
                 final_text = extract_text_content(response.content)
+                trace_steps.append(
+                    TraceStep(
+                        step=0,
+                        stage="stage2_llm_synthesis",
+                        actor="llm",
+                        summary="LLM read tool JSON and synthesized the final grounded answer.",
+                        latency_ms=llm_ms,
+                        details={
+                            "draft_answer_preview": final_text[:220],
+                            "tokens": usage if isinstance(usage, dict) else None,
+                        },
+                    )
+                )
                 break
+
+            trace_steps.append(
+                TraceStep(
+                    step=0,
+                    stage="stage2_llm_tool_request",
+                    actor="llm",
+                    summary=(
+                        "LLM returned structured tool-call JSON: "
+                        + ", ".join(f"{tc.get('name')}({tc.get('args')})" for tc in tool_calls)
+                    ),
+                    latency_ms=llm_ms,
+                    details={
+                        "requested_tool_calls": [
+                            {"name": tc.get("name"), "args": tc.get("args")} for tc in tool_calls
+                        ],
+                        "tokens": usage if isinstance(usage, dict) else None,
+                    },
+                )
+            )
 
             blocked_by_guard = False
             for tc in tool_calls:
@@ -121,6 +174,16 @@ class SkillExecutor:
                     calls_executed=len(tool_traces),
                 )
                 guard_events.append(event)
+                trace_steps.append(
+                    TraceStep(
+                        step=0,
+                        stage="layer2_tool_allowlist",
+                        actor="guardrail",
+                        summary=f"Layer-2 check on '{tool_name}': {event.action.upper()} ({event.reason})",
+                        latency_ms=event.latency_ms,
+                        details=event.model_dump(),
+                    )
+                )
 
                 if not allowed:
                     blocked_by_guard = True
@@ -155,6 +218,19 @@ class SkillExecutor:
                         latency_ms=latency_ms,
                     )
                 )
+                trace_steps.append(
+                    TraceStep(
+                        step=0,
+                        stage="python_tool_execution",
+                        actor="tool",
+                        summary=(
+                            f"Python ran {tool_name}({tool_args}) against SQLite -> "
+                            f"status='{parsed_result.get('status')}'"
+                        ),
+                        latency_ms=latency_ms,
+                        details={"arguments": tool_args, "result": parsed_result},
+                    )
+                )
                 messages.append(
                     ToolMessage(
                         tool_call_id=tool_call_id,
@@ -177,6 +253,7 @@ class SkillExecutor:
             answer=final_text,
             tool_calls=tool_traces,
             guardrail_events=guard_events,
+            trace_steps=trace_steps,
             input_tokens=total_in_tokens if has_token_usage else None,
             output_tokens=total_out_tokens if has_token_usage else None,
         )

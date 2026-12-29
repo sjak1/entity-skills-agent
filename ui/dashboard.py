@@ -173,8 +173,35 @@ with tab_play:
                     )
 
                 with st.expander(
-                    "Inspect Decision Trace (Router, Tools, Guardrails)", expanded=(idx == 0)
+                    "Inspect Decision Trace (Lifecycle Timeline, Router, Tools, Guardrails)",
+                    expanded=(idx == 0),
                 ):
+                    trace_steps = resp.get("trace", [])
+                    if trace_steps:
+                        st.markdown("##### Step-by-Step Request Lifecycle Timeline")
+                        actor_icons = {
+                            "guardrail": "🛡️ Guardrail",
+                            "llm": "🤖 Bedrock LLM",
+                            "tool": "🐍 Python/SQLite Tool",
+                            "system": "⚙️ System",
+                        }
+                        timeline_rows = [
+                            {
+                                "Step": s["step"],
+                                "Actor": actor_icons.get(s["actor"], s["actor"]),
+                                "Stage": s["stage"],
+                                "Latency (ms)": s["latency_ms"],
+                                "What Happened": s["summary"],
+                            }
+                            for s in trace_steps
+                        ]
+                        st.dataframe(
+                            pd.DataFrame(timeline_rows),
+                            use_container_width=True,
+                            hide_index=True,
+                        )
+                        st.divider()
+
                     c1, c2 = st.columns(2)
                     with c1:
                         st.markdown("##### 1. Stage-1 Skill Router")

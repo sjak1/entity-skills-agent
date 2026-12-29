@@ -18,7 +18,7 @@ from app.guardrails.input_guard import InputGuardrail
 from app.guardrails.output_guard import OutputGuardrail
 from app.llm.pricing import estimate_cost_usd
 from app.logging_config import request_id_ctx
-from app.schemas import QueryResponse, UsageInfo
+from app.schemas import QueryResponse, TraceStep, UsageInfo
 from app.skills.loader import SkillRegistry
 from app.tools.entity_tools import build_tool_registry
 
@@ -74,13 +74,47 @@ class AgentOrchestrator:
         timestamp = datetime.now(timezone.utc)
 
         try:
+            trace: list[TraceStep] = []
+
+            def _add_trace(
+                stage: str,
+                actor: str,
+                summary: str,
+                latency_ms: float = 0.0,
+                details: dict | None = None,
+            ) -> None:
+                trace.append(
+                    TraceStep(
+                        step=len(trace) + 1,
+                        stage=stage,
+                        actor=actor,  # type: ignore[arg-type]
+                        summary=summary,
+                        latency_ms=round(latency_ms, 2),
+                        details=details or {},
+                    )
+                )
+
             # ----------------------------------------------------------
             # Layer 1: Input Guardrails (before any LLM call)
             # ----------------------------------------------------------
+            t_in = time.perf_counter()
             input_outcome = self.input_guard.evaluate(query)
+            in_ms = (time.perf_counter() - t_in) * 1000
             all_guardrails = list(input_outcome.events)
 
+            redacted = any(e.action == "redact" for e in input_outcome.events)
             if not input_outcome.allowed:
+                blocked_check = next(
+                    (e.check for e in input_outcome.events if e.action == "block"),
+                    "input_guardrail",
+                )
+                _add_trace(
+                    "layer1_input_guardrail",
+                    "guardrail",
+                    f"BLOCKED at perimeter ({blocked_check}). Zero LLM calls made.",
+                    in_ms,
+                    {"events": [e.model_dump() for e in input_outcome.events]},
+                )
                 total_ms = round((time.perf_counter() - started_at) * 1000, 2)
                 response = QueryResponse(
                     request_id=req_id,
@@ -90,6 +124,7 @@ class AgentOrchestrator:
                     skill=None,
                     tool_calls=[],
                     guardrails=all_guardrails,
+                    trace=trace,
                     fallback_used=False,
                     usage=UsageInfo(
                         provider=self.settings.llm_provider,
@@ -101,14 +136,34 @@ class AgentOrchestrator:
                 return response
 
             sanitized_query = input_outcome.sanitized_query
+            _add_trace(
+                "layer1_input_guardrail",
+                "guardrail",
+                (
+                    "Passed input checks (contact PII redacted before LLM)."
+                    if redacted
+                    else "Passed hygiene, prompt-injection, and secret/PII checks."
+                ),
+                in_ms,
+                {"sanitized_query": sanitized_query},
+            )
 
             # ----------------------------------------------------------
             # Stage 1: Progressive-Disclosure Skill Router
             # ----------------------------------------------------------
+            t_route = time.perf_counter()
             try:
                 route_decision = self.router.route(sanitized_query)
             except Exception as exc:
+                route_ms = (time.perf_counter() - t_route) * 1000
                 logger.error("Upstream LLM router error: %s", exc)
+                _add_trace(
+                    "stage1_router_llm",
+                    "llm",
+                    f"Router LLM failed ({type(exc).__name__}).",
+                    route_ms,
+                    {"error": str(exc)},
+                )
                 total_ms = round((time.perf_counter() - started_at) * 1000, 2)
                 response = QueryResponse(
                     request_id=req_id,
@@ -121,6 +176,7 @@ class AgentOrchestrator:
                     skill=None,
                     tool_calls=[],
                     guardrails=all_guardrails,
+                    trace=trace,
                     fallback_used=False,
                     usage=UsageInfo(
                         provider=self.settings.llm_provider,
@@ -131,6 +187,18 @@ class AgentOrchestrator:
                 self._persist_audit(sanitized_query, response)
                 return response
 
+            route_ms = (time.perf_counter() - t_route) * 1000
+            _add_trace(
+                "stage1_router_llm",
+                "llm",
+                (
+                    f"Router LLM saw frontmatter only -> picked '{route_decision.skill_name}' "
+                    f"(confidence={route_decision.confidence:.2f})."
+                ),
+                route_ms,
+                route_decision.model_dump(),
+            )
+
             # ----------------------------------------------------------
             # Layer 2: Scope & Routing Confidence Gate
             # ----------------------------------------------------------
@@ -139,6 +207,13 @@ class AgentOrchestrator:
                 valid_skill_names=self.skill_registry.skill_names(),
             )
             all_guardrails.append(route_event)
+            _add_trace(
+                "layer2_scope_gate",
+                "guardrail",
+                f"Scope gate: {route_event.action.upper()} — {route_event.reason}",
+                route_event.latency_ms,
+                route_event.model_dump(),
+            )
 
             if not route_ok:
                 total_ms = round((time.perf_counter() - started_at) * 1000, 2)
@@ -150,6 +225,7 @@ class AgentOrchestrator:
                     skill=route_decision,
                     tool_calls=[],
                     guardrails=all_guardrails,
+                    trace=trace,
                     fallback_used=False,
                     usage=UsageInfo(
                         provider=self.settings.llm_provider,
@@ -162,6 +238,12 @@ class AgentOrchestrator:
 
             # Lightweight zero-tool onboarding for greetings / capability questions
             if route_decision.skill_name == "greeting":
+                _add_trace(
+                    "greeting_fast_path",
+                    "system",
+                    "Returned friendly onboarding response with 0 tool calls.",
+                    0.0,
+                )
                 total_ms = round((time.perf_counter() - started_at) * 1000, 2)
                 greeting_answer = (
                     "Hello! I'm the **Entity Reference Data Assistant**. "
@@ -178,6 +260,7 @@ class AgentOrchestrator:
                     skill=route_decision,
                     tool_calls=[],
                     guardrails=all_guardrails,
+                    trace=trace,
                     fallback_used=False,
                     usage=UsageInfo(
                         provider=self.settings.llm_provider,
@@ -196,16 +279,44 @@ class AgentOrchestrator:
 
             exec_result = self.executor.execute(skill=skill, query=sanitized_query)
             all_guardrails.extend(exec_result.guardrail_events)
+            for step_item in exec_result.trace_steps:
+                _add_trace(
+                    step_item.stage,
+                    step_item.actor,
+                    step_item.summary,
+                    step_item.latency_ms,
+                    step_item.details,
+                )
 
             # ----------------------------------------------------------
             # Layer 3: Output Guardrails (Leakage + Tool Use + Grounding)
             # ----------------------------------------------------------
+            t_out = time.perf_counter()
             output_outcome = self.output_guard.evaluate(
                 skill_name=skill.name,
                 answer=exec_result.answer,
                 tool_calls=exec_result.tool_calls,
             )
+            out_ms = (time.perf_counter() - t_out) * 1000
             all_guardrails.extend(output_outcome.events)
+
+            if output_outcome.blocked:
+                out_summary = "BLOCKED output (leakage or missing tool call)."
+            elif output_outcome.fallback_used:
+                out_summary = (
+                    "FALLBACK triggered: LLM prose contradicted/omitted tool ground truth; "
+                    "replaced with verified deterministic template."
+                )
+            else:
+                out_summary = "Verified output against tool ground truth (no leakage, no fallback)."
+
+            _add_trace(
+                "layer3_output_guardrail",
+                "guardrail",
+                out_summary,
+                out_ms,
+                {"events": [e.model_dump() for e in output_outcome.events]},
+            )
 
             total_ms = round((time.perf_counter() - started_at) * 1000, 2)
             final_status = "blocked" if output_outcome.blocked else "ok"
@@ -221,6 +332,7 @@ class AgentOrchestrator:
                 skill=route_decision,
                 tool_calls=exec_result.tool_calls,
                 guardrails=all_guardrails,
+                trace=trace,
                 fallback_used=output_outcome.fallback_used,
                 usage=UsageInfo(
                     provider=self.settings.llm_provider,

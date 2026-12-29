@@ -38,6 +38,18 @@ def test_closest_parent_end_to_end_scenarios(make_client) -> None:
         assert body1["fallback_used"] is False
         assert "BlackRock Fund Advisors" in body1["answer"]
         assert body1["tool_calls"][0]["tool_name"] == "get_closest_parent"
+        trace_stages = [s["stage"] for s in body1["trace"]]
+        assert trace_stages == [
+            "layer1_input_guardrail",
+            "stage1_router_llm",
+            "layer2_scope_gate",
+            "stage2_load_skill",
+            "stage2_llm_tool_request",
+            "layer2_tool_allowlist",
+            "python_tool_execution",
+            "stage2_llm_synthesis",
+            "layer3_output_guardrail",
+        ]
 
         # 2. Fuzzy BlackRock Lux -> confirms BlackRock (Luxembourg) S.A. -> BlackRock, Inc.
         body2 = client.post(
